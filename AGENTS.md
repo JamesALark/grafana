@@ -6,6 +6,7 @@ This file provides guidance to AI agents when working with code in the Grafana r
 
 **Directory-scoped agent files exist for specialized areas — read them when working in those directories:**
 
+- `contribute/agent-context/` — Deep-dive architecture, patterns, and task recipes for agents
 - `docs/AGENTS.md` — Documentation style guide (for work under `docs/`)
 - `public/app/features/alerting/unified/AGENTS.md` — Alerting squad patterns
 
