@@ -1,10 +1,13 @@
 import { css, cx } from '@emotion/css';
 import { RefObject, useMemo } from 'react';
 
+import { GrafanaTheme2 } from '@grafana/data';
 import { config } from '@grafana/runtime';
 import { LazyLoader, SceneComponentProps, VizPanel } from '@grafana/scenes';
-import { useElementSelection } from '@grafana/ui';
+import { useElementSelection, useStyles2 } from '@grafana/ui';
 import { GRID_CELL_HEIGHT, GRID_CELL_VMARGIN } from 'app/core/constants';
+import { useVersionCompareHighlight } from 'app/features/dashboard-scene/settings/version-history/VersionCompareHighlightContext';
+import { getPanelIdForVizPanel } from 'app/features/dashboard-scene/utils/utils';
 
 import { useDashboardState } from '../../utils/utils';
 import { SoloPanelContextValueWithSearchStringFilter } from '../PanelSearchLayout';
@@ -21,19 +24,34 @@ interface PanelWrapperProps {
 }
 
 function PanelWrapper({ panel, isLazy, containerRef, isSelected }: PanelWrapperProps) {
+  const styles = useStyles2(getPanelWrapperStyles);
+  const { changedPanelIds } = useVersionCompareHighlight();
+  let panelId: number | undefined;
+  try {
+    panelId = getPanelIdForVizPanel(panel);
+  } catch {
+    panelId = undefined;
+  }
+  const isCompareHighlight = panelId != null && changedPanelIds.has(panelId);
+
   if (isLazy) {
     return (
       <LazyLoader
         key={panel.state.key!}
         ref={containerRef}
-        className={cx(panelWrapper, isSelected && 'dashboard-selected-element')}
+        data-version-compare-panel={panelId}
+        className={cx(styles.panelWrapper, isSelected && 'dashboard-selected-element', isCompareHighlight && styles.compareHighlight)}
       >
         <panel.Component model={panel} />
       </LazyLoader>
     );
   }
   return (
-    <div className={cx(panelWrapper, isSelected && 'dashboard-selected-element')} ref={containerRef}>
+    <div
+      data-version-compare-panel={panelId}
+      className={cx(styles.panelWrapper, isSelected && 'dashboard-selected-element', isCompareHighlight && styles.compareHighlight)}
+      ref={containerRef}
+    >
       <panel.Component model={panel} />
     </div>
   );
@@ -116,10 +134,17 @@ function useLayoutStyle(direction: RepeatDirection, itemCount: number, maxPerRow
   }, [direction, itemCount, maxPerRow, itemHeight]);
 }
 
-const panelWrapper = css({
-  display: 'flex',
-  flexGrow: 1,
-  position: 'relative',
-  width: '100%',
-  height: '100%',
+const getPanelWrapperStyles = (theme: GrafanaTheme2) => ({
+  panelWrapper: css({
+    display: 'flex',
+    flexGrow: 1,
+    position: 'relative',
+    width: '100%',
+    height: '100%',
+  }),
+  compareHighlight: css({
+    outline: '2px solid rgba(245, 78, 0, 0.95)',
+    outlineOffset: 2,
+    borderRadius: theme.shape.borderRadius(1),
+  }),
 });
